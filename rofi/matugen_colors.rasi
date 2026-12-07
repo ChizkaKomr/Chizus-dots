@@ -1,7 +1,7 @@
 
 * {
-    border:         #95cdf7;
-    selected:       #95cdf7;
-    background:     #101417;
-    foreground:     #95cdf7;
+    border:         #aed18d;
+    selected:       #aed18d;
+    background:     #11140e;
+    foreground:     #aed18d;
 }

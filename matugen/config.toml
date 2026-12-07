@@ -40,7 +40,7 @@ input_path = '~/.config/matugen/templates/rmpc.ron'
 output_path = '~/.config/rmpc/themes/matugen.ron'
 
 [templates.hyprcolors]
-input_path = '/home/chizuko/.config/matugen/templates/hyprcolors.lua'
+input_path = '~/.config/matugen/templates/hyprcolors.lua'
 output_path = '~/.config/hypr/modules/colors.lua'
 
 [templates.obs]
@@ -50,3 +50,15 @@ output_path = '~/.config/obs-studio/themes/matugen.obt'
 [templates.material_colors]
 input_path = '~/.config/matugen/templates/MD3_colors.json'
 output_path = '~/.config/quickshell/just_colors.json'
+
+[templates.luciole]
+input_path = "~/.config/matugen/templates/luciole-colors.toml"
+output_path = "~/.config/luciole/colors.toml"
+
+[templates.vesktop]
+input_path = '~/.config/matugen/templates/midnight-discord.css'
+output_path = '~/.config/vesktop/themes/midnight-discord.css'
+
+[templates.colorsnap]
+input_path = '~/.config/matugen/templates/colorsnap-colors.conf'
+output_path = '~/.config/colorsnap/colors.conf'

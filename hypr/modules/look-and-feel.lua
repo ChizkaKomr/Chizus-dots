@@ -1,9 +1,9 @@
 local colors = require("colors")
 hl.config({
     general = {
+	-- top, right, bottom, left
         gaps_in  = 5,
-        gaps_out = 10,
-
+        gaps_out = { top = 5, right = 10, bottom = 10, left = 10 },
         border_size = 3,
 
         col = {
@@ -31,7 +31,7 @@ hl.config({
 
         shadow = {
             enabled      = true,
-            range        = 8,
+            range        = 4,
             render_power = 2,
             color        = colors.background,
         },

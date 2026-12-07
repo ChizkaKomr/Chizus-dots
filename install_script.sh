@@ -15,7 +15,7 @@ set -Eeuo pipefail
 # ─── settings ─────────────────────────────────────────────────────────────────
 DOTS_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
-BACKUP_DIR="$HOME/.dots-backup/$(date +%Y-%m-%d_%H-%M-%S)"
+BACKUP_DIR="$HOME/.dots-backup/old config ($(date "+%Y-%m-%d %H-%M-%S"))"
 ORIGINAL_HOME="/home/chizuko"   # hardcoded paths in the dots get rewritten to $HOME
 
 # repo folder -> install location.

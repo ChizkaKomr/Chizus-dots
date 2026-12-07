@@ -50,10 +50,43 @@ Rectangle {
         }
     }
 
+    // Rolling text: on change the old code slides down and out, the new one drops in from the top
+    clip: true
+    property string prevCode: ""
+
+    onLayoutCodeChanged: {
+        if (langText.text === layoutCode) return;
+        prevCode = langText.text;
+        langText.text = layoutCode;
+        if (prevCode !== "") rollAnim.restart();
+    }
+
+    ParallelAnimation {
+        id: rollAnim
+        NumberAnimation { target: inMove; property: "y"; from: -root.height; to: 0; duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { target: langText; property: "opacity"; from: 0; to: 1; duration: 220 }
+        NumberAnimation { target: outMove; property: "y"; from: 0; to: root.height; duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { target: prevText; property: "opacity"; from: 1; to: 0; duration: 200 }
+    }
+
+    Text {
+        id: prevText
+        anchors.centerIn: parent
+        text: root.prevCode
+        opacity: 0
+        transform: Translate { id: outMove }
+        color: Theme.foreground
+        font.family: Theme.fontFamily
+        font.pixelSize: 15
+        font.bold: true
+        renderType: Text.NativeRendering
+    }
+
     Text {
         id: langText
         anchors.centerIn: parent
-        text: root.layoutCode
+        text: "US"
+        transform: Translate { id: inMove }
         color: mouseArea.containsMouse ? Qt.lighter(Theme.foreground, 1.25) : Theme.foreground
         font.family: Theme.fontFamily
         font.pixelSize: 15

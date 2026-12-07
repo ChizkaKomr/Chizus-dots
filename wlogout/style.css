@@ -1,4 +1,4 @@
-@import url("file:///home/chizuko/.config/waybar/matugen_colors.css");
+@import url("../waybar/matugen_colors.css");
 
 
 
@@ -45,36 +45,36 @@ button:hover {
 }
 
 #lock {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/lock.png"));
+    background-image: image(url("icons/lock.png"));
 }
 #lock:hover {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/lock-hover.png"));
+    background-image: image(url("icons/lock-hover.png"));
 }
 
 #logout {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/logout.png"));
+    background-image: image(url("icons/logout.png"));
 }
 #logout:hover {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/logout-hover.png"));
+    background-image: image(url("icons/logout-hover.png"));
 }
 
 #suspend {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/suspend.png"));
+    background-image: image(url("icons/suspend.png"));
 }
 #suspend:hover {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/suspend-hover.png"));
+    background-image: image(url("icons/suspend-hover.png"));
 }
 
 #shutdown {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/shutdown.png"));
+    background-image: image(url("icons/shutdown.png"));
 }
 #shutdown:hover {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/shutdown-hover.png"));
+    background-image: image(url("icons/shutdown-hover.png"));
 }
 
 #reboot {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/reboot.png"));
+    background-image: image(url("icons/reboot.png"));
 }
 #reboot:hover {
-    background-image: image(url("/home/chizuko/.config/wlogout/icons/reboot-hover.png"));
+    background-image: image(url("icons/reboot-hover.png"));
 }

@@ -36,7 +36,7 @@ PanelWindow {
 
     FileView {
         id: notesFile
-        path: (Quickshell.env("HOME") || "/home/chizuko") + "/.config/quickshell/calendar_notes.json"
+        path: Quickshell.env("HOME") + "/.config/quickshell/calendar_notes.json"
         printErrors: false
         onLoaded: {
             try { root.notes = JSON.parse(notesFile.text() || "{}"); }

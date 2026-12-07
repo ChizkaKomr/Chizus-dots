@@ -21,7 +21,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
 
-    readonly property string home: Quickshell.env("HOME") || "/home/chizuko"
+    readonly property string home: Quickshell.env("HOME")
     readonly property string wallsDir: home + "/Pictures/wallpapers/W39"
     readonly property string currentLink: home + "/.config/hypr/current_wallpaper"
 
@@ -87,7 +87,7 @@ PanelWindow {
 
     Process {
         id: listProc
-        command: ["bash", "-c", "find \"" + root.wallsDir + "\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) | sort"]
+        command: ["bash", "-c", "find \"" + root.wallsDir + "\" -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \\) -printf '%T@ %p\\n' | sort -rn | cut -d' ' -f2-"]
         stdout: SplitParser {
             onRead: data => { if (data.trim() !== "") root.filesTmp.push(data.trim()); }
         }

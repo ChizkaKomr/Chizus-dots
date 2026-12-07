@@ -79,7 +79,7 @@ PanelWindow {
     // ---- scripts (~/scripts), shown when the query starts with "@" ------
     property var scripts: []
     property var scriptsTmp: []
-    readonly property string scriptsDir: (Quickshell.env("HOME") || "/home/chizuko") + "/scripts"
+    readonly property string scriptsDir: Quickshell.env("HOME") + "/scripts"
     readonly property bool scriptMode: searchField.text.startsWith("@")
 
     Process {

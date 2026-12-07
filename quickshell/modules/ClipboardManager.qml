@@ -151,7 +151,7 @@ PanelWindow {
     // -------------------------------------------------------------
     FileView {
         id: pinStorage
-        path: (Quickshell.env("HOME") || "/home/chizuko") + "/.cache/quickshell/clipboard_pins.json"
+        path: Quickshell.env("HOME") + "/.cache/quickshell/clipboard_pins.json"
         watchChanges: true
         onLoaded: {
             try {

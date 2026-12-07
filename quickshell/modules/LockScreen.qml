@@ -11,7 +11,7 @@ import ".."
 Scope {
     id: root
 
-    readonly property string home: Quickshell.env("HOME") || "/home/chizuko"
+    readonly property string home: Quickshell.env("HOME")
     readonly property string userName: Quickshell.env("USER") || "user"
     readonly property string wallpaper: "file://" + home + "/.config/hypr/current_wallpaper"
 
@@ -71,7 +71,7 @@ Scope {
 
     PamContext {
         id: pam
-        config: "hyprlock"          // /etc/pam.d/hyprlock -> includes login
+        config: "system-auth"       // /etc/pam.d/system-auth (hyprlock pkg removed)
         user: root.userName
 
         onPamMessage: {

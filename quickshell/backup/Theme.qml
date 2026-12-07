@@ -56,7 +56,7 @@ Singleton {
 
     FileView {
         id: colorFile
-        path: (Quickshell.env("HOME") || "/home/chizuko") + "/.config/quickshell/just_colors.json"
+        path: Quickshell.env("HOME") + "/.config/quickshell/just_colors.json"
         watchChanges: true
         onFileChanged: colorFile.reload()
         onLoaded: root.reloadColors()
