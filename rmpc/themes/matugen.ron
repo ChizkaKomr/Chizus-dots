@@ -8,20 +8,20 @@
     format_tag_separator: " | ",
     browser_column_widths: [20, 38, 42],
     background_color: None,
-    text_color: Some("#becbae"),
+    text_color: Some("#e3bdc6"),
     header_background_color: None,
     modal_background_color: None,
     modal_backdrop: false,
-    preview_label_style: (fg: "#aed18d"),
-    preview_metadata_group_style: (fg: "#a0cfcd", modifiers: "Bold"),
+    preview_label_style: (fg: "#ffb1c6"),
+    preview_metadata_group_style: (fg: "#eebd93", modifiers: "Bold"),
     tab_bar: (
-        active_style: (fg: "#29341f", bg: "#becbae", modifiers: "Bold"),
-        inactive_style: (fg: "#becbae", modifiers: "Bold"),
+        active_style: (fg: "#422930", bg: "#e3bdc6", modifiers: "Bold"),
+        inactive_style: (fg: "#e3bdc6", modifiers: "Bold"),
     ),
-    highlighted_item_style: (fg: "#becbae", modifiers: "Bold"),
-    current_item_style: (fg: "#becbae", bg: "#49672e", modifiers: "Bold"),
-    borders_style: (fg: "#becbae"),
-    highlight_border_style: (fg: "#becbae"),
+    highlighted_item_style: (fg: "#e3bdc6", modifiers: "Bold"),
+    current_item_style: (fg: "#e3bdc6", bg: "#8c4a5f", modifiers: "Bold"),
+    borders_style: (fg: "#e3bdc6"),
+    highlight_border_style: (fg: "#e3bdc6"),
     symbols: (
         song: "S",
         dir: "D",
@@ -42,48 +42,48 @@
     progress_bar: (
         symbols: ["[", "█", "█", "░", "]"],
         track_style: (
-            fg: "#29341f",
+            fg: "#422930",
         ),
         elapsed_style: (
-            fg: "#becbae",
+            fg: "#e3bdc6",
         ),
         thumb_style: (
-            fg: "#becbae",
+            fg: "#e3bdc6",
         ),
         use_track_when_empty: false,
     ),
     scrollbar: (
         symbols: ["│", "█", "▲", "▼"],
-        track_style: (fg: "#becbae"),
-        ends_style: (fg: "#dae7c9"),
-        thumb_style: (fg: "#aed18d"),
+        track_style: (fg: "#e3bdc6"),
+        ends_style: (fg: "#ffd9e1"),
+        thumb_style: (fg: "#ffb1c6"),
     ),
     song_table_format: [
         (
             prop: (
                 kind: Property(Artist),
-                style: (fg: "#caeea6"),
-                default: (kind: Text("Unknown"), style: (fg: "#caeea6"))
+                style: (fg: "#ffd9e1"),
+                default: (kind: Text("Unknown"), style: (fg: "#ffd9e1"))
             ),
             width: "20%",
         ),
         (
             prop: (
                 kind: Property(Title),
-                style: (fg: "#aed18d"),
-                default: (kind: Text("Unknown"), style: (fg: "#caeea6"))
+                style: (fg: "#ffb1c6"),
+                default: (kind: Text("Unknown"), style: (fg: "#ffd9e1"))
             ),
             width: "35%",
         ),
         (
-            prop: (kind: Property(Album), style: (fg: "#caeea6"),
-                default: (kind: Text("Unknown Album"), style: (fg: "#caeea6"))
+            prop: (kind: Property(Album), style: (fg: "#ffd9e1"),
+                default: (kind: Text("Unknown Album"), style: (fg: "#ffd9e1"))
             ),
             width: "30%",
         ),
         (
-            prop: (kind: Property(Duration), style: (fg: "#aed18d"),
-                default: (kind: Text("-"), style: (fg: "#caeea6"))
+            prop: (kind: Property(Duration), style: (fg: "#ffb1c6"),
+                default: (kind: Text("-"), style: (fg: "#ffd9e1"))
             ),
             width: "15%",
             alignment: Right,
@@ -153,12 +153,12 @@
         rows: [
             (
                 left: [
-                    (kind: Text("["), style: (fg: "#a0cfcd", modifiers: "Bold")),
+                    (kind: Text("["), style: (fg: "#eebd93", modifiers: "Bold")),
                     (
                       kind: Property(Status(StateV2(playing_label: "Playing", paused_label: "Paused", stopped_label: "Stopped"))),
-                      style: (fg: "#a0cfcd", modifiers: "Bold")
+                      style: (fg: "#eebd93", modifiers: "Bold")
                     ),
-                    (kind: Text("]"), style: (fg: "#a0cfcd", modifiers: "Bold"))
+                    (kind: Text("]"), style: (fg: "#eebd93", modifiers: "Bold"))
                 ],
                 center: [
                     (kind: Property(Song(Title)), style: (modifiers: "Bold"),
@@ -166,8 +166,8 @@
                     )
                 ],
                 right: [
-                    (kind: Property(Widget(ScanStatus)), style: (fg: "#aed18d")),
-                    (kind: Property(Widget(Volume)), style: (fg: "#aed18d"))
+                    (kind: Property(Widget(ScanStatus)), style: (fg: "#ffb1c6")),
+                    (kind: Property(Widget(Volume)), style: (fg: "#ffb1c6"))
                 ]
             ),
             (
@@ -180,22 +180,22 @@
                     (kind: Text(" kbps)"))
                 ],
                 center: [
-                    (kind: Property(Song(Artist)), style: (fg: "#a0cfcd", modifiers: "Bold"),
-                        default: (kind: Text("Unknown"), style: (fg: "#a0cfcd", modifiers: "Bold"))
+                    (kind: Property(Song(Artist)), style: (fg: "#eebd93", modifiers: "Bold"),
+                        default: (kind: Text("Unknown"), style: (fg: "#eebd93", modifiers: "Bold"))
                     ),
                     (kind: Text(" - ")),
                     (kind: Property(Song(Album)),
-                        style: (fg: "#aed18d"),
+                        style: (fg: "#ffb1c6"),
                         default: (kind: Text("Unknown Album"))
                     )
                 ],
                 right: [
                     (
                         kind: Property(Widget(States(
-                            active_style: (fg: "#aed18d", modifiers: "Bold"),
-                            separator_style: (fg: "#aed18d")))
+                            active_style: (fg: "#ffb1c6", modifiers: "Bold"),
+                            separator_style: (fg: "#ffb1c6")))
                         ),
-                        style: (fg: "#becbae")
+                        style: (fg: "#e3bdc6")
                     ),
                 ]
             ),
@@ -204,17 +204,17 @@
     browser_song_format: [
         (
             kind: Group([
-                (kind: Property(Track), style: (fg: "#aed18d")),
+                (kind: Property(Track), style: (fg: "#ffb1c6")),
                 (kind: Text(" ")),
             ])
         ),
         (
             kind: Group([
-                (kind: Property(Artist), style: (fg: "#aed18d")),
+                (kind: Property(Artist), style: (fg: "#ffb1c6")),
                 (kind: Text(" - ")),
-                (kind: Property(Title), style: (fg: "#aed18d")),
+                (kind: Property(Title), style: (fg: "#ffb1c6")),
             ]),
-            default: (kind: Property(Filename), style: (fg: "#aed18d"))
+            default: (kind: Property(Filename), style: (fg: "#ffb1c6"))
         ),
     ],
     lyrics: (
@@ -225,9 +225,9 @@
         bar_spacing: 1,
         orientation: Bottom,
         bar_color: Gradient({
-            0: "#324e18",
-            50: "#aed18d",
-            100: "#caeea6"
+            0: "#703347",
+            50: "#ffb1c6",
+            100: "#ffd9e1"
         })
     ),
 )

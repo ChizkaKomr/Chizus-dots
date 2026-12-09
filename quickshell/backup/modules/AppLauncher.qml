@@ -316,12 +316,13 @@ PanelWindow {
 
             // results
             Item {
-                width: parent.width
+                width: parent.width + 16
                 height: parent.height - 56 - 16
                 clip: true
 
                 Column {
                     anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: -8
                     spacing: 10
                     visible: root.results.length === 0
                     Text {
@@ -377,7 +378,7 @@ PanelWindow {
                         readonly property var entry: root.entryMap[aid] || ({})
                         readonly property bool isSelected: root.selectedIndex === index
 
-                        width: list.width
+                        width: list.width - 16
                         height: 64
                         radius: 20
                         color: isSelected ? Theme.secondaryContainer : Theme.surfaceContainerHigh
