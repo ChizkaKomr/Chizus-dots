@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Umbriel
 import Quickshell.Io
 import ".."
 
@@ -26,6 +27,7 @@ Rectangle {
 
     Connections {
         target: Hyprland
+        enabled: !Compositor.isUmbriel
         function onRawEvent(event) {
             if (event.name === "activelayout") {
                 const parts = event.data.split(",");
@@ -36,10 +38,18 @@ Rectangle {
         }
     }
 
+    Connections {
+        target: Umbriel
+        enabled: Compositor.isUmbriel
+        function onKeyboardLayoutChanged() {
+            root.layoutCode = root.parseLayout(Umbriel.currentKeyboardLayout);
+        }
+    }
+
     Process {
         id: langQuery
         command: ["bash", "-c", "hyprctl devices -j | jq -r '.keyboards[] | select(.main == true) | .active_keymap' 2>/dev/null || echo 'English'"]
-        running: true
+        running: !Compositor.isUmbriel
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {
@@ -108,8 +118,18 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            langSwitchProc.exec(["hyprctl", "switchxkblayout", "all", "next"]);
-            langQuery.running = true;
+            if (Compositor.isUmbriel) {
+                Umbriel.nextKeyboardLayout();
+            } else {
+                langSwitchProc.exec(["hyprctl", "switchxkblayout", "all", "next"]);
+                langQuery.running = true;
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (Compositor.isUmbriel) {
+            root.layoutCode = root.parseLayout(Umbriel.currentKeyboardLayout);
         }
     }
 }

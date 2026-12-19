@@ -42,7 +42,9 @@ ShellRoot {
                         anchors.centerIn: parent
                         spacing: 6
 
-                        WorkspacesModule {}
+                        WorkspacesModule {
+                            screenName: modelData.name
+                        }
                     }
 
                     // Right modules: Tray, Notifications, Audio, Language, Clock — all in one pill

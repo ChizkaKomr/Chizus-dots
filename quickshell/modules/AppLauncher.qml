@@ -65,7 +65,7 @@ PanelWindow {
 
     HyprlandFocusGrab {
         windows: [root]
-        active: root.isOpen
+        active: root.isOpen && !Compositor.isUmbriel
         onCleared: root.close()
     }
 
