@@ -62,3 +62,7 @@ output_path = '~/.config/vesktop/themes/midnight-discord.css'
 [templates.colorsnap]
 input_path = '~/.config/matugen/templates/colorsnap-colors.conf'
 output_path = '~/.config/colorsnap/colors.conf'
+
+[templates.umbriel]
+input_path = "~/.config/matugen/templates/umbriel.toml"
+output_path = "~/.config/umbriel/colors.toml"

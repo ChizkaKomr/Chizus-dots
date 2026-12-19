@@ -1,6 +1,6 @@
 -- ~/.config/matugen/templates/hyprcolors.lua
 return {
-    primary = "0xffffb1c6",
-    secondary = "0xffeebd93",
-    background = "0xff191113"
+    primary = "0xfffcb974",
+    secondary = "0xffbfcc9b",
+    background = "0xff19120c"
 }

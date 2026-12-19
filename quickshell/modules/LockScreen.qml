@@ -208,6 +208,13 @@ Scope {
                         required property int index
                         readonly property real v: root.bars[index] || 0
                         readonly property real slot: vizLayer.height / root.bars.length
+                        readonly property real t: root.bars.length > 1 ? index / (root.bars.length - 1) : 0
+                        readonly property color barColor: Qt.rgba(
+                            Theme.primary.r + (Theme.tertiary.r - Theme.primary.r) * t,
+                            Theme.primary.g + (Theme.tertiary.g - Theme.primary.g) * t,
+                            Theme.primary.b + (Theme.tertiary.b - Theme.primary.b) * t,
+                            1.0
+                        )
 
                         // left edge
                         Rectangle {
@@ -216,7 +223,7 @@ Scope {
                             height: slot * 0.76
                             width: 24 + v * vizLayer.width * 0.22
                             radius: height / 2
-                            color: Theme.primary
+                            color: barColor
                             opacity: 0.35 + 0.4 * v
                             Behavior on width { NumberAnimation { duration: 70 } }
                         }
@@ -227,7 +234,7 @@ Scope {
                             x: vizLayer.width - width + vizLayer.tuck
                             y: index * slot + slot * 0.12
                             radius: height / 2
-                            color: Theme.tertiary
+                            color: barColor
                             opacity: 0.35 + 0.4 * v
                             Behavior on width { NumberAnimation { duration: 70 } }
                         }

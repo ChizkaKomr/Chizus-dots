@@ -34,10 +34,11 @@ PanelWindow {
         if (isOpen && visible) return;
         isOpen = true;
         visible = true;
+        const hadText = searchField.text !== "";
         searchField.text = "";
         selectedIndex = 0;
         scanScripts();
-        updateResults();
+        if (!hadText) updateResults();
         closeAnim.stop();
         openAnim.restart();
         searchField.forceActiveFocus();
@@ -356,18 +357,6 @@ PanelWindow {
                     }
                     move: Transition {
                         NumberAnimation { properties: "y"; duration: 340; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0.0, 0.0, 1.0, 1.0, 1.0] }
-                    }
-                    add: Transition {
-                        ParallelAnimation {
-                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
-                            NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: 300; easing.type: Easing.OutCubic }
-                        }
-                    }
-                    remove: Transition {
-                        ParallelAnimation {
-                            NumberAnimation { property: "opacity"; to: 0; duration: 160; easing.type: Easing.InCubic }
-                            NumberAnimation { property: "scale"; to: 0.92; duration: 160; easing.type: Easing.InCubic }
-                        }
                     }
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
