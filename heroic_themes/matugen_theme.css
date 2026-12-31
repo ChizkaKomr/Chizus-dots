@@ -1,0 +1,56 @@
+body.matugen {
+  --accent: #debcdf;
+  --accent-overlay: #445e91;
+  
+  --primary: #adc6ff;
+  --primary-hover: #2b4678;
+  --navbar-accent: var(--primary);
+  
+  --background: #111318;
+  --body-background: #111318;
+  --navbar-background: #1e1f25;
+  
+  --background-darker: var(--background);
+  --current-background: var(--body-background);
+  --navbar-active-background: #282a2f;
+
+  --gradient-body-background: linear-gradient(
+    90deg,
+    var(--background-darker) -32px,
+    var(--body-background) 64px,
+    var(--body-background) 100%
+  );
+  
+  --input-background: var(--navbar-background);
+  --modal-background: var(--body-background);
+  --modal-border: var(--body-background);
+
+  --success: #debcdf;
+  --success-hover: #583e5b;
+  --danger: #ffb4ab;
+  --danger-hover: #93000a;
+
+  --text-default: #e2e2e9;
+  --text-title: #e2e2e9;
+  --text-secondary: #c4c6d0;
+  --text-tertiary: #402843;
+  --text-hover: #adc6ff;
+
+  --text-title: #e2e2e9;
+  --action-icon: #e2e2e9;
+  --action-icon-hover: #adc6ff;
+  --action-icon-active: #2b4678;
+  --icons-background: #44474f;
+  --icon-disabled: #c4c6d0;
+
+  --anticheat-denied: var(--danger);
+  --anticheat-broken: var(--accent);
+  --anticheat-running: var(--primary);
+  --anticheat-supported: var(--success);
+  --anticheat-planned: #bfc6dc;
+
+  --neutral-06: #c4c6d0;
+  --gamecard-title-color: #1e1f25cc;
+  --secondary-button: var(--accent);
+  --tertiary-button: var(--primary);
+}

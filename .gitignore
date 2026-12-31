@@ -1,0 +1,28 @@
+# Logs & runtime files
+*.log
+*.pid
+*.lock
+*.zwc
+*.state
+state
+
+# Backups & editor temp files
+*.save
+*.bak
+*.swp
+*.swo
+*~
+.directory
+backup/
+
+# Caches & databases
+cache/
+.cache/
+database
+sticker.sql
+build/
+
+# Personal / symlinked / generated
+gtk-3.0/bookmarks
+hypr/current_wallpaper
+.DS_Store

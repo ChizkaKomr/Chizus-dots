@@ -1,0 +1,22 @@
+schema_version = 1
+
+[browser]
+always_show_tab_bar = false
+background_opacity = 0.89
+chooser_grid_icon_size = 128
+chooser_show_hidden = false
+chooser_view_mode = "grid"
+corner_radius_scale = 1.4
+grid_icon_size = 128
+list_icon_size = 64
+remember_folder_views = true
+show_hidden = false
+show_network = false
+show_preview = false
+show_sidebar = true
+sidebar_width = 228
+single_click_location_edit = true
+sort_by = "modified"
+sort_descending = true
+switch_to_new_tab = false
+view_mode = "grid"

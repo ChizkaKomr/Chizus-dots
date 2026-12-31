@@ -1,0 +1,73 @@
+[config]
+
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty-colors.conf'
+output_path = '~/.config/kitty/colors.conf'
+
+[templates.waybar]
+input_path = '~/.config/matugen/templates/waybar.css'
+output_path = '~/.config/waybar/matugen_colors.css'
+
+[templates.rofi]
+input_path = '~/.config/matugen/templates/rofi.rasi'
+output_path = '~/.config/rofi/matugen_colors.rasi'
+
+[templates.swaync]
+input_path = '~/.config/matugen/templates/swaync.css'
+output_path = '~/.config/swaync/matugen_colors_swaync.css'
+
+[templates.btop]
+input_path = '~/.config/matugen/templates/btop.theme'
+output_path = '~/.config/btop/themes/btop_matugen.theme'
+
+[templates.cava]
+input_path = '~/.config/matugen/templates/cava-colors'
+output_path = '~/.config/cava/themes/matugen_gradient'
+post_hook = 'pkill -USR1 cava'
+
+[templates.gtk3]
+input_path = '~/.config/matugen/templates/gtk-colors.css'
+output_path = '~/.config/gtk-3.0/colors.css'
+post_hook = 'gsettings set org.gnome.desktop.interface gtk-theme ""; gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-{{mode}}'
+
+[templates.gtk4]
+input_path = '~/.config/matugen/templates/gtk-colors.css'
+output_path = '~/.config/gtk-4.0/colors.css'
+post_hook = '~/.config/matugen/post-hook-scripts/gtk-themes-reload.sh'
+
+[templates.rmpc]
+input_path = '~/.config/matugen/templates/rmpc.ron'
+output_path = '~/.config/rmpc/themes/matugen.ron'
+
+[templates.hyprcolors]
+input_path = '~/.config/matugen/templates/hyprcolors.lua'
+output_path = '~/.config/hypr/modules/colors.lua'
+
+[templates.obs]
+input_path = '~/.config/matugen/templates/obs_colors.obt'
+output_path = '~/.config/obs-studio/themes/matugen.obt'
+
+[templates.material_colors]
+input_path = '~/.config/matugen/templates/MD3_colors.json'
+output_path = '~/.config/quickshell/just_colors.json'
+
+[templates.luciole]
+input_path = "~/.config/matugen/templates/luciole-colors.toml"
+output_path = "~/.config/luciole/colors.toml"
+
+[templates.vesktop]
+input_path = '~/.config/matugen/templates/midnight-discord.css'
+output_path = '~/.config/vesktop/themes/midnight-discord.css'
+
+[templates.colorsnap]
+input_path = '~/.config/matugen/templates/colorsnap-colors.conf'
+output_path = '~/.config/colorsnap/colors.conf'
+
+[templates.umbriel]
+input_path = "~/.config/matugen/templates/umbriel.toml"
+output_path = "~/.config/umbriel/colors.toml"
+
+[templates.heroic]
+input_path = '~/.config/matugen/templates/matugen_heroic.css'
+output_path = '~/.config/heroic_themes/matugen_theme.css'
+
