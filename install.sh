@@ -431,13 +431,105 @@ if [[ $DO_FILES -eq 1 ]]; then
 fi
 
 # ------------------------------------------------------------------------------
-# 5. Post-install notes
+# 5. Post-install setup (GTK settings/symlinks & optional NVIDIA hotspot sensor)
 # ------------------------------------------------------------------------------
+has_nvidia_gpu() {
+  if command -v nvidia-smi >/dev/null 2>&1; then
+    return 0
+  fi
+  local vf
+  for vf in /sys/class/drm/card*/device/vendor; do
+    if [[ -r "$vf" ]] && grep -qi '^0x10de$' "$vf"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [[ $DO_FILES -eq 1 ]]; then
+  echo ""
+  info "Applying GTK settings & GTK4 symlinks..."
+  GTK4_THEME_DIR="/usr/share/themes/adw-gtk3-dark/gtk-4.0"
+
+  if [[ $DRY_RUN -eq 1 ]]; then
+    if command -v gsettings >/dev/null 2>&1; then
+      echo "  [dry-run] Would run: gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark'"
+      echo "  [dry-run] Would run: gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark'"
+      echo "  [dry-run] Would run: gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic'"
+      echo "  [dry-run] Would run: gsettings set org.gnome.desktop.interface cursor-size 12"
+      echo "  [dry-run] Would run: gsettings set org.gnome.desktop.interface font-name 'Noto Sans 10'"
+      echo "  [dry-run] Would run: gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'"
+    else
+      echo "  [dry-run] gsettings not found; would skip GTK gsettings step."
+    fi
+    if [[ -d "$GTK4_THEME_DIR" ]]; then
+      echo "  [dry-run] Would symlink $GTK4_THEME_DIR/assets -> $CFG/gtk-4.0/assets"
+      echo "  [dry-run] Would symlink $GTK4_THEME_DIR/gtk-dark.css -> $CFG/gtk-4.0/gtk-dark.css"
+    else
+      echo "  [dry-run] $GTK4_THEME_DIR not found yet (install adw-gtk3: https://github.com/lassekongo83/adw-gtk3)"
+    fi
+  else
+    if command -v gsettings >/dev/null 2>&1; then
+      gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3-dark' 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic' 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface cursor-size 12 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface font-name 'Noto Sans 10' 2>/dev/null || true
+      gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+      ok "Applied GTK gsettings."
+    else
+      warn "gsettings not found — install glib2 or apply theme manually."
+    fi
+    if [[ -d "$GTK4_THEME_DIR" ]]; then
+      mkdir -p "$CFG/gtk-4.0"
+      ln -sfn "$GTK4_THEME_DIR/assets" "$CFG/gtk-4.0/assets"
+      ln -sfn "$GTK4_THEME_DIR/gtk-dark.css" "$CFG/gtk-4.0/gtk-dark.css"
+      ok "Recreated GTK4 symlinks from $GTK4_THEME_DIR."
+    else
+      warn "adw-gtk3-dark not found at $GTK4_THEME_DIR — install it from https://github.com/lassekongo83/adw-gtk3"
+    fi
+  fi
+fi
+
+# Optional NVIDIA hotspot sensor build/install (only when an NVIDIA GPU is detected)
+if has_nvidia_gpu && [[ ! -x /usr/local/bin/nvidia-gpu-sensors ]]; then
+  echo ""
+  info "NVIDIA GPU detected — optional hotspot sensor (nvidia-gpu-sensors)"
+  echo "  Repo: https://github.com/philipl/nvidia-gpu-sensors"
+  if [[ $DRY_RUN -eq 1 ]]; then
+    echo "  [dry-run] Would prompt to clone, build (meson/ninja), and install nvidia-gpu-sensors to /usr/local/bin/nvidia-gpu-sensors"
+  else
+    read -r -p "Clone, build, and install nvidia-gpu-sensors now? (requires git, meson, ninja, gcc) [y/N]: " nv_ans
+    if [[ "$nv_ans" =~ ^[Yy]$ ]]; then
+      if command -v git >/dev/null 2>&1 && command -v meson >/dev/null 2>&1 && command -v ninja >/dev/null 2>&1; then
+        sudo_start_keepalive
+        nv_tmp="$(mktemp -d)"
+        git clone https://github.com/philipl/nvidia-gpu-sensors.git "$nv_tmp/nvidia-gpu-sensors"
+        meson setup "$nv_tmp/nvidia-gpu-sensors/build" "$nv_tmp/nvidia-gpu-sensors"
+        ninja -C "$nv_tmp/nvidia-gpu-sensors/build"
+        sudo install -m 0755 "$nv_tmp/nvidia-gpu-sensors/build/nvidia-gpu-sensors" /usr/local/bin/nvidia-gpu-sensors
+        rm -rf "$nv_tmp"
+        ok "Installed /usr/local/bin/nvidia-gpu-sensors"
+        echo "  To let Quickshell read hotspot temps without a password, add this line via 'sudo visudo':"
+        echo "    $(whoami) ALL=(root) NOPASSWD: /usr/local/bin/nvidia-gpu-sensors --query hot"
+      else
+        warn "Missing build tools (git, meson, ninja). Install them or build manually from https://github.com/philipl/nvidia-gpu-sensors"
+      fi
+    else
+      warn "Skipped nvidia-gpu-sensors. You can install it later from https://github.com/philipl/nvidia-gpu-sensors"
+    fi
+  fi
+fi
+
 echo ""
 info "Post-install checklist:"
-echo "  1. Open 'nwg-look' and click Apply to recreate GTK4 symlinks (assets, gtk-dark.css) and GTK2/XSettings."
-echo "  2. Put wallpapers in ~/Pictures/wallpapers/ so Quickshell's Wallpaper Picker finds them (ALT+F9)."
-echo "  3. If you use an NVIDIA GPU and want hotspot temps in Quickshell, install nvidia-gpu-sensors."
-echo "  4. Reload Hyprland or log out and back in."
+echo "  1. Put wallpapers in ~/Pictures/wallpapers/ so Quickshell's Wallpaper Picker finds them (ALT+F9)."
+if has_nvidia_gpu && [[ ! -x /usr/local/bin/nvidia-gpu-sensors ]]; then
+  echo "  2. Optional NVIDIA hotspot sensor: https://github.com/philipl/nvidia-gpu-sensors"
+  echo "     (install to /usr/local/bin/nvidia-gpu-sensors + NOPASSWD sudoers rule for '--query hot')"
+  echo "  3. Reload Hyprland or log out and back in."
+else
+  echo "  2. Reload Hyprland or log out and back in."
+fi
 echo ""
 ok "Done!"
