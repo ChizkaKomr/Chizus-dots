@@ -9,6 +9,24 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
+DRY_RUN=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run|-n)
+      DRY_RUN=1
+      ;;
+    -h|--help)
+      echo "Usage: $0 [--dry-run|-n]"
+      echo "  --dry-run, -n   Show what would be installed, backed up, and copied without changing anything."
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg (use --help for usage)" >&2
+      exit 1
+      ;;
+  esac
+done
+
 # Colors
 if [[ -t 1 ]]; then
   C_RESET='\033[0m'
@@ -54,6 +72,9 @@ elif command -v zypper >/dev/null 2>&1; then
 fi
 
 info "System: $OS_NAME (detected package manager: $PM${AUR_HELPER:+, AUR helper: $AUR_HELPER})"
+if [[ $DRY_RUN -eq 1 ]]; then
+  warn "DRY RUN MODE: no packages will be installed, no backups created, and no files modified."
+fi
 
 # ------------------------------------------------------------------------------
 # 2. Package catalog: logical_name | arch_pkg | fedora_pkg | debian_pkg | suse_pkg | url | description
@@ -87,7 +108,7 @@ declare -a PACKAGES=(
   "nerd-font-0xproto|ttf-0xproto-nerd|0xproto-nerd-fonts|fonts-0xproto|0xproto-nerd-fonts|https://www.nerdfonts.com/font-downloads|0xProto Nerd Font Mono (Quickshell icons)"
   "nerd-font-symbols|ttf-nerd-fonts-symbols|nerd-fonts-symbols|fonts-nerd-fonts-symbols|nerd-fonts-symbols|https://www.nerdfonts.com/font-downloads|Symbols Nerd Font fallback"
   "material-symbols|ttf-material-symbols-variable|material-symbols-rounded-fonts|fonts-material-symbols|material-symbols-fonts|https://fonts.google.com/icons|Material Symbols Rounded (Quickshell UI icons)"
-  "adwaita-fonts|ttf-adwaita-mono|adwaita-mono-fonts|fonts-adwaita|adwaita-fonts|https://gitlab.gnome.org/GNOME/adwaita-fonts|Adwaita Mono font (kitty)"
+  "adwaita-fonts|adwaita-fonts|adwaita-mono-fonts|fonts-adwaita|adwaita-fonts|https://gitlab.gnome.org/GNOME/adwaita-fonts|Adwaita Mono font (kitty)"
   "red-hat-display|ttf-redhat-display|redhat-display-fonts|fonts-red-hat|redhat-display-fonts|https://fonts.google.com/specimen/Red+Hat+Display|Red Hat Display font (hyprlock)"
 )
 
@@ -169,16 +190,25 @@ if [[ ${#TO_INSTALL_OFFICIAL[@]} -gt 0 ]]; then
   echo ""
   info "Available to install from official repos (${#TO_INSTALL_OFFICIAL[@]}):"
   printf "    %s\n" "${TO_INSTALL_OFFICIAL[*]}"
-  read -r -p "Install these packages now with $PM? [Y/n]: " ans
-  if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+  if [[ $DRY_RUN -eq 1 ]]; then
     case "$PM" in
-      pacman) sudo pacman -S --needed "${TO_INSTALL_OFFICIAL[@]}" ;;
-      dnf)    sudo dnf install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
-      apt)    sudo apt update && sudo apt install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
-      zypper) sudo zypper install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+      pacman) echo "  [dry-run] Would run: sudo pacman -S --needed ${TO_INSTALL_OFFICIAL[*]}" ;;
+      dnf)    echo "  [dry-run] Would run: sudo dnf install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
+      apt)    echo "  [dry-run] Would run: sudo apt update && sudo apt install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
+      zypper) echo "  [dry-run] Would run: sudo zypper install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
     esac
   else
-    warn "Skipped official repo installation."
+    read -r -p "Install these packages now with $PM? [Y/n]: " ans
+    if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+      case "$PM" in
+        pacman) sudo pacman -S --needed "${TO_INSTALL_OFFICIAL[@]}" ;;
+        dnf)    sudo dnf install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+        apt)    sudo apt update && sudo apt install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+        zypper) sudo zypper install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+      esac
+    else
+      warn "Skipped official repo installation."
+    fi
   fi
 fi
 
@@ -186,11 +216,15 @@ if [[ ${#TO_INSTALL_AUR[@]} -gt 0 ]]; then
   echo ""
   info "Available to install from AUR via $AUR_HELPER (${#TO_INSTALL_AUR[@]}):"
   printf "    %s\n" "${TO_INSTALL_AUR[*]}"
-  read -r -p "Install these AUR packages now? [Y/n]: " ans
-  if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
-    "$AUR_HELPER" -S --needed "${TO_INSTALL_AUR[@]}"
+  if [[ $DRY_RUN -eq 1 ]]; then
+    echo "  [dry-run] Would run: $AUR_HELPER -S --needed ${TO_INSTALL_AUR[*]}"
   else
-    warn "Skipped AUR installation."
+    read -r -p "Install these AUR packages now? [Y/n]: " ans
+    if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+      "$AUR_HELPER" -S --needed "${TO_INSTALL_AUR[@]}"
+    else
+      warn "Skipped AUR installation."
+    fi
   fi
 fi
 
@@ -227,8 +261,9 @@ fi
 
 # Quick font check hints for fonts that aren't always in distro repos
 if command -v fc-list >/dev/null 2>&1; then
+  FC_FAMILIES="$(fc-list : family 2>/dev/null || true)"
   for fam in "Material Symbols Rounded" "0xProto Nerd Font Mono" "Red Hat Display" "Adwaita Mono" "Noto Sans"; do
-    if ! fc-list : family | grep -qi "$fam"; then
+    if ! grep -Fqi "$fam" <<< "$FC_FAMILIES"; then
       warn "Font not detected by fontconfig: $fam"
     fi
   done
@@ -238,12 +273,6 @@ fi
 # 5. Copy dotfiles into ~/.config/ (with optional backup)
 # ------------------------------------------------------------------------------
 echo ""
-read -r -p "Copy Chizus-dots configs into $CFG now? (existing files will be backed up) [Y/n]: " copy_ans
-if [[ -n "$copy_ans" && ! "$copy_ans" =~ ^[Yy]$ ]]; then
-  info "Stopped before copying dotfiles. No existing configs were modified."
-  exit 0
-fi
-
 BACKUP_DIR="$CFG/.rice-backup-$(date +%Y%m%d-%H%M%S)"
 DIRS=(
   hypr
@@ -264,25 +293,42 @@ DIRS=(
   heroic_themes
 )
 
-backed_up=0
-for d in "${DIRS[@]}"; do
-  if [[ -e "$CFG/$d" ]]; then
-    mkdir -p "$BACKUP_DIR/$(dirname "$d")"
-    cp -a "$CFG/$d" "$BACKUP_DIR/$d"
-    backed_up=1
+if [[ $DRY_RUN -eq 1 ]]; then
+  info "Dotfiles copy plan (dry-run):"
+  for d in "${DIRS[@]}"; do
+    if [[ -e "$CFG/$d" ]]; then
+      echo "  [dry-run] Would back up $CFG/$d -> $BACKUP_DIR/$d"
+    fi
+    echo "  [dry-run] Would copy    $REPO_DIR/$d/. -> $CFG/$d/"
+  done
+  echo "  [dry-run] Would run: chmod +x $CFG/matugen/post-hook-scripts/*.sh"
+else
+  read -r -p "Copy Chizus-dots configs into $CFG now? (existing files will be backed up) [Y/n]: " copy_ans
+  if [[ -n "$copy_ans" && ! "$copy_ans" =~ ^[Yy]$ ]]; then
+    info "Stopped before copying dotfiles. No existing configs were modified."
+    exit 0
   fi
-done
-if [[ $backed_up -eq 1 ]]; then
-  ok "Existing configs backed up to: $BACKUP_DIR"
+
+  backed_up=0
+  for d in "${DIRS[@]}"; do
+    if [[ -e "$CFG/$d" ]]; then
+      mkdir -p "$BACKUP_DIR/$(dirname "$d")"
+      cp -a "$CFG/$d" "$BACKUP_DIR/$d"
+      backed_up=1
+    fi
+  done
+  if [[ $backed_up -eq 1 ]]; then
+    ok "Existing configs backed up to: $BACKUP_DIR"
+  fi
+
+  for d in "${DIRS[@]}"; do
+    mkdir -p "$CFG/$d"
+    cp -a "$REPO_DIR/$d/." "$CFG/$d/"
+  done
+  chmod +x "$CFG/matugen/post-hook-scripts/"*.sh 2>/dev/null || true
+
+  ok "Dotfiles installed into $CFG"
 fi
-
-for d in "${DIRS[@]}"; do
-  mkdir -p "$CFG/$d"
-  cp -a "$REPO_DIR/$d/." "$CFG/$d/"
-done
-chmod +x "$CFG/matugen/post-hook-scripts/"*.sh 2>/dev/null || true
-
-ok "Dotfiles installed into $CFG"
 
 # ------------------------------------------------------------------------------
 # 6. Post-install notes
