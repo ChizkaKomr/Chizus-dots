@@ -11,6 +11,13 @@ Personal Hyprland + Quickshell + Matugen dotfiles.
 - **`matugen/`** — Config, templates, and post-hook script
 - **Matugen-themed apps:** `kitty/`, `btop/`, `cava/`, `obs-studio/themes/`, `vesktop/themes/`, `luciole/`, `colorsnap/`, `heroic_themes/`
 
+## Installing
+Run:
+```bash
+./install.sh
+```
+This detects your available package manager (`pacman`, `dnf`, `apt`, `zypper`, plus `paru`/`yay` on Arch), checks which rice packages are available to install, prints download links for anything missing from your repos (or external tools/fonts like `nvidia-gpu-sensors`, `Papirus`, `adw-gtk3`, `Bibata`, and fonts), backs up existing configs in `~/.config/`, and copies the dotfiles into place.
+
 ## Syncing Updates
 Run:
 ```bash
