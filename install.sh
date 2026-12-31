@@ -2,22 +2,38 @@
 set -euo pipefail
 
 # Installer for Chizus-dots (Hyprland + Quickshell + Matugen rice)
-# Detects OS/package manager, checks repo availability, proposes installing
+# Detects available package manager, checks repo availability, proposes installing
 # available packages, prints download links for anything missing, backs up
 # existing configs, and copies dotfiles into ~/.config/.
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/chizus-dots"
+INSTALLED_LISTFILE="$STATE_DIR/installed_files.txt"
 
+# Options
 DRY_RUN=0
+DO_DEPS=1
+DO_FILES=1
+DO_UNINSTALL=0
+
 for arg in "$@"; do
   case "$arg" in
-    --dry-run|-n)
-      DRY_RUN=1
-      ;;
+    --dry-run|-n)   DRY_RUN=1 ;;
+    --deps-only)    DO_DEPS=1; DO_FILES=0 ;;
+    --files-only)   DO_DEPS=0; DO_FILES=1 ;;
+    --uninstall)    DO_UNINSTALL=1 ;;
     -h|--help)
-      echo "Usage: $0 [--dry-run|-n]"
-      echo "  --dry-run, -n   Show what would be installed, backed up, and copied without changing anything."
+      cat <<EOF
+Usage: $0 [OPTIONS]
+
+Options:
+  --dry-run, -n   Show what would happen without installing, backing up, or copying anything.
+  --deps-only     Only check/install packages and external dependencies.
+  --files-only    Only back up existing configs and copy dotfiles into ~/.config/.
+  --uninstall     Remove files previously recorded in $INSTALLED_LISTFILE.
+  -h, --help      Show this help message.
+EOF
       exit 0
       ;;
     *)
@@ -43,6 +59,73 @@ info()  { echo -e "${C_CYAN}==>${C_RESET} ${C_BOLD}$*${C_RESET}"; }
 ok()    { echo -e "  ${C_GREEN}✓${C_RESET} $*"; }
 warn()  { echo -e "  ${C_YELLOW}!${C_RESET} $*"; }
 err()   { echo -e "  ${C_RED}✗${C_RESET} $*"; }
+
+# ------------------------------------------------------------------------------
+# Safety: refuse to run as root / via sudo
+# ------------------------------------------------------------------------------
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+  err "Do not run this script as root or with sudo."
+  echo "    It needs to write to your user's ~/.config/ and will call sudo only when installing packages."
+  exit 1
+fi
+
+# ------------------------------------------------------------------------------
+# Sudo keepalive helpers (started only when installing packages)
+# ------------------------------------------------------------------------------
+SUDO_KEEPALIVE_PID=""
+sudo_start_keepalive() {
+  if [[ -n "$SUDO_KEEPALIVE_PID" ]]; then return; fi
+  sudo -v
+  (
+    while true; do
+      sleep 55
+      sudo -n true 2>/dev/null || exit 0
+    done
+  ) &
+  SUDO_KEEPALIVE_PID=$!
+}
+sudo_stop_keepalive() {
+  if [[ -n "$SUDO_KEEPALIVE_PID" ]]; then
+    kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+    wait "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+    SUDO_KEEPALIVE_PID=""
+  fi
+}
+trap sudo_stop_keepalive EXIT INT TERM
+
+# ------------------------------------------------------------------------------
+# Uninstall mode
+# ------------------------------------------------------------------------------
+if [[ $DO_UNINSTALL -eq 1 ]]; then
+  if [[ ! -f "$INSTALLED_LISTFILE" ]]; then
+    err "No install record found at $INSTALLED_LISTFILE."
+    exit 1
+  fi
+  info "Uninstall plan from $INSTALLED_LISTFILE:"
+  mapfile -t recorded < <(sort -u "$INSTALLED_LISTFILE")
+  echo "  ${#recorded[@]} recorded file(s)."
+  if [[ $DRY_RUN -eq 1 ]]; then
+    for f in "${recorded[@]}"; do
+      [[ -e "$f" || -L "$f" ]] && echo "  [dry-run] Would remove: $f"
+    done
+    exit 0
+  fi
+  read -r -p "Remove all recorded dotfiles? [y/N]: " uans
+  if [[ ! "$uans" =~ ^[Yy]$ ]]; then
+    info "Uninstall cancelled."
+    exit 0
+  fi
+  removed=0
+  for f in "${recorded[@]}"; do
+    if [[ -f "$f" || -L "$f" ]]; then
+      rm -f "$f"
+      removed=$((removed + 1))
+    fi
+  done
+  rm -f "$INSTALLED_LISTFILE"
+  ok "Removed $removed file(s). (Any backups in ~/.config/.rice-backup-* were left untouched.)"
+  exit 0
+fi
 
 # ------------------------------------------------------------------------------
 # 1. Detect package manager directly (works on any derivative distro)
@@ -153,185 +236,202 @@ in_aur() {
 }
 
 # ------------------------------------------------------------------------------
-# 3. Check repo availability and classify packages
+# 3. Check repo availability and install dependencies
 # ------------------------------------------------------------------------------
-declare -a TO_INSTALL_OFFICIAL=()
-declare -a TO_INSTALL_AUR=()
-declare -a MISSING_MANUAL=()
-declare -a ALREADY_INSTALLED=()
+if [[ $DO_DEPS -eq 1 ]]; then
+  declare -a TO_INSTALL_OFFICIAL=()
+  declare -a TO_INSTALL_AUR=()
+  declare -a MISSING_MANUAL=()
+  declare -a ALREADY_INSTALLED=()
 
-info "Checking package availability..."
-for entry in "${PACKAGES[@]}"; do
-  IFS='|' read -r id _ _ _ _ url desc <<< "$entry"
-  pkg="$(pkg_for_pm "$entry")"
+  info "Checking package availability..."
+  for entry in "${PACKAGES[@]}"; do
+    IFS='|' read -r id _ _ _ _ url desc <<< "$entry"
+    pkg="$(pkg_for_pm "$entry")"
 
-  if [[ -n "$pkg" ]] && is_installed "$pkg"; then
-    ALREADY_INSTALLED+=("$id ($pkg)")
-    continue
-  fi
+    if [[ -n "$pkg" ]] && is_installed "$pkg"; then
+      ALREADY_INSTALLED+=("$id ($pkg)")
+      continue
+    fi
 
-  if [[ "$PM" == "none" || -z "$pkg" ]]; then
-    MISSING_MANUAL+=("$desc — $url")
-  elif in_official_repo "$pkg"; then
-    TO_INSTALL_OFFICIAL+=("$pkg")
-  elif [[ "$PM" == "pacman" ]] && in_aur "$pkg"; then
-    TO_INSTALL_AUR+=("$pkg")
-  else
-    MISSING_MANUAL+=("$id ($pkg): $desc — $url")
-  fi
-done
+    if [[ "$PM" == "none" || -z "$pkg" ]]; then
+      MISSING_MANUAL+=("$desc — $url")
+    elif in_official_repo "$pkg"; then
+      TO_INSTALL_OFFICIAL+=("$pkg")
+    elif [[ "$PM" == "pacman" ]] && in_aur "$pkg"; then
+      TO_INSTALL_AUR+=("$pkg")
+    else
+      MISSING_MANUAL+=("$id ($pkg): $desc — $url")
+    fi
+  done
 
-echo ""
-if [[ ${#ALREADY_INSTALLED[@]} -gt 0 ]]; then
-  ok "${#ALREADY_INSTALLED[@]} packages already installed."
-fi
-
-if [[ ${#TO_INSTALL_OFFICIAL[@]} -gt 0 ]]; then
   echo ""
-  info "Available to install from official repos (${#TO_INSTALL_OFFICIAL[@]}):"
-  printf "    %s\n" "${TO_INSTALL_OFFICIAL[*]}"
-  if [[ $DRY_RUN -eq 1 ]]; then
-    case "$PM" in
-      pacman) echo "  [dry-run] Would run: sudo pacman -S --needed ${TO_INSTALL_OFFICIAL[*]}" ;;
-      dnf)    echo "  [dry-run] Would run: sudo dnf install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
-      apt)    echo "  [dry-run] Would run: sudo apt update && sudo apt install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
-      zypper) echo "  [dry-run] Would run: sudo zypper install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
-    esac
-  else
-    read -r -p "Install these packages now with $PM? [Y/n]: " ans
-    if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+  if [[ ${#ALREADY_INSTALLED[@]} -gt 0 ]]; then
+    ok "${#ALREADY_INSTALLED[@]} packages already installed."
+  fi
+
+  if [[ ${#TO_INSTALL_OFFICIAL[@]} -gt 0 ]]; then
+    echo ""
+    info "Available to install from official repos (${#TO_INSTALL_OFFICIAL[@]}):"
+    printf "    %s\n" "${TO_INSTALL_OFFICIAL[*]}"
+    if [[ $DRY_RUN -eq 1 ]]; then
       case "$PM" in
-        pacman) sudo pacman -S --needed "${TO_INSTALL_OFFICIAL[@]}" ;;
-        dnf)    sudo dnf install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
-        apt)    sudo apt update && sudo apt install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
-        zypper) sudo zypper install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+        pacman) echo "  [dry-run] Would run: sudo pacman -S --needed ${TO_INSTALL_OFFICIAL[*]}" ;;
+        dnf)    echo "  [dry-run] Would run: sudo dnf install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
+        apt)    echo "  [dry-run] Would run: sudo apt update && sudo apt install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
+        zypper) echo "  [dry-run] Would run: sudo zypper install -y ${TO_INSTALL_OFFICIAL[*]}" ;;
       esac
     else
-      warn "Skipped official repo installation."
+      read -r -p "Install these packages now with $PM? [Y/n]: " ans
+      if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+        sudo_start_keepalive
+        case "$PM" in
+          pacman) sudo pacman -S --needed "${TO_INSTALL_OFFICIAL[@]}" ;;
+          dnf)    sudo dnf install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+          apt)    sudo apt update && sudo apt install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+          zypper) sudo zypper install -y "${TO_INSTALL_OFFICIAL[@]}" ;;
+        esac
+      else
+        warn "Skipped official repo installation."
+      fi
     fi
   fi
-fi
 
-if [[ ${#TO_INSTALL_AUR[@]} -gt 0 ]]; then
-  echo ""
-  info "Available to install from AUR via $AUR_HELPER (${#TO_INSTALL_AUR[@]}):"
-  printf "    %s\n" "${TO_INSTALL_AUR[*]}"
-  if [[ $DRY_RUN -eq 1 ]]; then
-    echo "  [dry-run] Would run: $AUR_HELPER -S --needed ${TO_INSTALL_AUR[*]}"
-  else
-    read -r -p "Install these AUR packages now? [Y/n]: " ans
-    if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
-      "$AUR_HELPER" -S --needed "${TO_INSTALL_AUR[@]}"
+  if [[ ${#TO_INSTALL_AUR[@]} -gt 0 ]]; then
+    echo ""
+    info "Available to install from AUR via $AUR_HELPER (${#TO_INSTALL_AUR[@]}):"
+    printf "    %s\n" "${TO_INSTALL_AUR[*]}"
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "  [dry-run] Would run: $AUR_HELPER -S --needed ${TO_INSTALL_AUR[*]}"
     else
-      warn "Skipped AUR installation."
+      read -r -p "Install these AUR packages now? [Y/n]: " ans
+      if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+        sudo_start_keepalive
+        "$AUR_HELPER" -S --needed "${TO_INSTALL_AUR[@]}"
+      else
+        warn "Skipped AUR installation."
+      fi
     fi
+  fi
+
+  # External / manual items & missing packages
+  echo ""
+  info "External / manual dependencies & items not found in your repos:"
+
+  if [[ ${#MISSING_MANUAL[@]} -gt 0 ]]; then
+    for item in "${MISSING_MANUAL[@]}"; do
+      warn "$item"
+    done
+  else
+    ok "All tracked repo packages were found or already installed."
+  fi
+
+  if [[ ! -x /usr/local/bin/nvidia-gpu-sensors ]]; then
+    warn "nvidia-gpu-sensors (optional, for GPU hotspot temp in Quickshell)"
+    echo "      Download/build: https://github.com/philipl/nvidia-gpu-sensors"
+    echo "      Requires installing binary to /usr/local/bin/nvidia-gpu-sensors and a NOPASSWD sudoers rule."
+  fi
+
+  if ! command -v luciole >/dev/null 2>&1; then
+    warn "luciole (file manager & XDG FileChooser portal in hyprland-portals.conf)"
+    echo "      Install it manually if you want the configured file picker, or edit xdg-desktop-portal/hyprland-portals.conf."
+  fi
+
+  if ! command -v colorsnap >/dev/null 2>&1; then
+    warn "colorsnap (screenshot/color tool bound to SUPER+SHIFT+S)"
+    echo "      Install it manually or rebind in ~/.config/hypr/modules/binds.lua."
+  fi
+
+  if command -v fc-list >/dev/null 2>&1; then
+    FC_FAMILIES="$(fc-list : family 2>/dev/null || true)"
+    for fam in "Material Symbols Rounded" "0xProto Nerd Font Mono" "Red Hat Display" "Adwaita Mono" "Noto Sans"; do
+      if ! grep -Fqi "$fam" <<< "$FC_FAMILIES"; then
+        warn "Font not detected by fontconfig: $fam"
+      fi
+    done
   fi
 fi
 
 # ------------------------------------------------------------------------------
-# 4. External / manual items & missing packages
+# 4. Copy dotfiles into ~/.config/ (with backup & installed-file tracking)
 # ------------------------------------------------------------------------------
-echo ""
-info "External / manual dependencies & items not found in your repos:"
+if [[ $DO_FILES -eq 1 ]]; then
+  echo ""
+  BACKUP_DIR="$CFG/.rice-backup-$(date +%Y%m%d-%H%M%S)"
+  DIRS=(
+    hypr
+    quickshell
+    gtk-3.0
+    gtk-4.0
+    nwg-look
+    qt6ct
+    xdg-desktop-portal
+    matugen
+    kitty
+    btop
+    cava
+    obs-studio/themes
+    vesktop/themes
+    luciole
+    colorsnap
+    heroic_themes
+  )
 
-if [[ ${#MISSING_MANUAL[@]} -gt 0 ]]; then
-  for item in "${MISSING_MANUAL[@]}"; do
-    warn "$item"
-  done
-else
-  ok "All tracked repo packages were found or already installed."
-fi
+  USE_RSYNC=0
+  command -v rsync >/dev/null 2>&1 && USE_RSYNC=1
 
-# Always check extra external tools used by this rice
-if [[ ! -x /usr/local/bin/nvidia-gpu-sensors ]]; then
-  warn "nvidia-gpu-sensors (optional, for GPU hotspot temp in Quickshell)"
-  echo "      Download/build: https://github.com/philipl/nvidia-gpu-sensors"
-  echo "      Requires installing binary to /usr/local/bin/nvidia-gpu-sensors and a NOPASSWD sudoers rule."
-fi
-
-if ! command -v luciole >/dev/null 2>&1; then
-  warn "luciole (file manager & XDG FileChooser portal in hyprland-portals.conf)"
-  echo "      Install it manually if you want the configured file picker, or edit xdg-desktop-portal/hyprland-portals.conf."
-fi
-
-if ! command -v colorsnap >/dev/null 2>&1; then
-  warn "colorsnap (screenshot/color tool bound to SUPER+SHIFT+S)"
-  echo "      Install it manually or rebind in ~/.config/hypr/modules/binds.lua."
-fi
-
-# Quick font check hints for fonts that aren't always in distro repos
-if command -v fc-list >/dev/null 2>&1; then
-  FC_FAMILIES="$(fc-list : family 2>/dev/null || true)"
-  for fam in "Material Symbols Rounded" "0xProto Nerd Font Mono" "Red Hat Display" "Adwaita Mono" "Noto Sans"; do
-    if ! grep -Fqi "$fam" <<< "$FC_FAMILIES"; then
-      warn "Font not detected by fontconfig: $fam"
+  if [[ $DRY_RUN -eq 1 ]]; then
+    info "Dotfiles copy plan (dry-run, method: $([[ $USE_RSYNC -eq 1 ]] && echo rsync || echo cp)):"
+    for d in "${DIRS[@]}"; do
+      if [[ -e "$CFG/$d" ]]; then
+        echo "  [dry-run] Would back up $CFG/$d -> $BACKUP_DIR/$d"
+      fi
+      echo "  [dry-run] Would copy    $REPO_DIR/$d/. -> $CFG/$d/"
+    done
+    echo "  [dry-run] Would record installed paths in $INSTALLED_LISTFILE"
+    echo "  [dry-run] Would run: chmod +x $CFG/matugen/post-hook-scripts/*.sh"
+  else
+    read -r -p "Copy Chizus-dots configs into $CFG now? (existing files will be backed up) [Y/n]: " copy_ans
+    if [[ -n "$copy_ans" && ! "$copy_ans" =~ ^[Yy]$ ]]; then
+      info "Stopped before copying dotfiles. No existing configs were modified."
+      exit 0
     fi
-  done
-fi
 
-# ------------------------------------------------------------------------------
-# 5. Copy dotfiles into ~/.config/ (with optional backup)
-# ------------------------------------------------------------------------------
-echo ""
-BACKUP_DIR="$CFG/.rice-backup-$(date +%Y%m%d-%H%M%S)"
-DIRS=(
-  hypr
-  quickshell
-  gtk-3.0
-  gtk-4.0
-  nwg-look
-  qt6ct
-  xdg-desktop-portal
-  matugen
-  kitty
-  btop
-  cava
-  obs-studio/themes
-  vesktop/themes
-  luciole
-  colorsnap
-  heroic_themes
-)
-
-if [[ $DRY_RUN -eq 1 ]]; then
-  info "Dotfiles copy plan (dry-run):"
-  for d in "${DIRS[@]}"; do
-    if [[ -e "$CFG/$d" ]]; then
-      echo "  [dry-run] Would back up $CFG/$d -> $BACKUP_DIR/$d"
+    backed_up=0
+    for d in "${DIRS[@]}"; do
+      if [[ -e "$CFG/$d" ]]; then
+        mkdir -p "$BACKUP_DIR/$(dirname "$d")"
+        cp -a "$CFG/$d" "$BACKUP_DIR/$d"
+        backed_up=1
+      fi
+    done
+    if [[ $backed_up -eq 1 ]]; then
+      ok "Existing configs backed up to: $BACKUP_DIR"
     fi
-    echo "  [dry-run] Would copy    $REPO_DIR/$d/. -> $CFG/$d/"
-  done
-  echo "  [dry-run] Would run: chmod +x $CFG/matugen/post-hook-scripts/*.sh"
-else
-  read -r -p "Copy Chizus-dots configs into $CFG now? (existing files will be backed up) [Y/n]: " copy_ans
-  if [[ -n "$copy_ans" && ! "$copy_ans" =~ ^[Yy]$ ]]; then
-    info "Stopped before copying dotfiles. No existing configs were modified."
-    exit 0
+
+    mkdir -p "$STATE_DIR"
+    : > "$INSTALLED_LISTFILE"
+
+    for d in "${DIRS[@]}"; do
+      mkdir -p "$CFG/$d"
+      if [[ $USE_RSYNC -eq 1 ]]; then
+        rsync -a "$REPO_DIR/$d/" "$CFG/$d/"
+      else
+        cp -a "$REPO_DIR/$d/." "$CFG/$d/"
+      fi
+      # Record installed files for --uninstall
+      (cd "$REPO_DIR/$d" && find . -type f -o -type l) | while read -r rel; do
+        printf '%s/%s\n' "$CFG/$d" "${rel#./}" >> "$INSTALLED_LISTFILE"
+      done
+    done
+    chmod +x "$CFG/matugen/post-hook-scripts/"*.sh 2>/dev/null || true
+
+    ok "Dotfiles installed into $CFG (tracked in $INSTALLED_LISTFILE)"
   fi
-
-  backed_up=0
-  for d in "${DIRS[@]}"; do
-    if [[ -e "$CFG/$d" ]]; then
-      mkdir -p "$BACKUP_DIR/$(dirname "$d")"
-      cp -a "$CFG/$d" "$BACKUP_DIR/$d"
-      backed_up=1
-    fi
-  done
-  if [[ $backed_up -eq 1 ]]; then
-    ok "Existing configs backed up to: $BACKUP_DIR"
-  fi
-
-  for d in "${DIRS[@]}"; do
-    mkdir -p "$CFG/$d"
-    cp -a "$REPO_DIR/$d/." "$CFG/$d/"
-  done
-  chmod +x "$CFG/matugen/post-hook-scripts/"*.sh 2>/dev/null || true
-
-  ok "Dotfiles installed into $CFG"
 fi
 
 # ------------------------------------------------------------------------------
-# 6. Post-install notes
+# 5. Post-install notes
 # ------------------------------------------------------------------------------
 echo ""
 info "Post-install checklist:"

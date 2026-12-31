@@ -14,9 +14,13 @@ Personal Hyprland + Quickshell + Matugen dotfiles.
 ## Installing
 Run:
 ```bash
-./install.sh
+./install.sh              # Full install (deps + backup + copy configs)
+./install.sh --dry-run    # Preview everything without changing anything
+./install.sh --deps-only  # Only check/install packages
+./install.sh --files-only # Only back up and copy dotfiles
+./install.sh --uninstall  # Remove previously installed files
 ```
-This detects your available package manager (`pacman`, `dnf`, `apt`, `zypper`, plus `paru`/`yay` on Arch), checks which rice packages are available to install, prints download links for anything missing from your repos (or external tools/fonts like `nvidia-gpu-sensors`, `Papirus`, `adw-gtk3`, `Bibata`, and fonts), backs up existing configs in `~/.config/`, and copies the dotfiles into place.
+This refuses to run as root, detects your available package manager (`pacman`, `dnf`, `apt`, `zypper`, plus `paru`/`yay` on Arch), checks repo availability, prints download links for anything missing, backs up existing configs in `~/.config/`, copies dotfiles using `rsync` (or `cp`), and records installed paths in `~/.local/state/chizus-dots/installed_files.txt`.
 
 ## External / Optional Dependencies
 - **GPU hotspot temperature:** `quickshell/modules/GpuTempCenter.qml` calls `sudo -n /usr/local/bin/nvidia-gpu-sensors --query hot` from [philipl/nvidia-gpu-sensors](https://github.com/philipl/nvidia-gpu-sensors) (requires building/installing to `/usr/local/bin/nvidia-gpu-sensors` and a `NOPASSWD` sudoers entry).
