@@ -25,6 +25,7 @@ mkdir -p "$REPO_DIR/quickshell/modules" "$REPO_DIR/quickshell/sound"
 cp -r "$CFG/quickshell/modules/." "$REPO_DIR/quickshell/modules/"
 cp -r "$CFG/quickshell/sound/." "$REPO_DIR/quickshell/sound/"
 printf '{}\n' > "$REPO_DIR/quickshell/calendar_notes.json"
+sed -i 's|/Pictures/wallpapers/W39|/Pictures/wallpapers|g' "$REPO_DIR/quickshell/modules/WallpaperPicker.qml"
 
 # GTK 3 & 4 (skip locks, bookmarks, and system theme symlinks)
 cp "$CFG/gtk-3.0/settings.ini" "$CFG/gtk-3.0/gtk.css" "$CFG/gtk-3.0/colors.css" "$REPO_DIR/gtk-3.0/"

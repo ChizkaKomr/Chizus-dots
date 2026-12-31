@@ -29,4 +29,4 @@ This copies the latest approved configs from `~/.config/` without modifying your
 
 ## External / Optional Dependencies
 - **GPU hotspot temperature:** `quickshell/modules/GpuTempCenter.qml` calls `sudo -n /usr/local/bin/nvidia-gpu-sensors --query hot` from [philipl/nvidia-gpu-sensors](https://github.com/philipl/nvidia-gpu-sensors) (requires building/installing to `/usr/local/bin/nvidia-gpu-sensors` and a `NOPASSWD` sudoers entry).
-- **Theme assets (not committed):** `adw-gtk3`, `Papirus-Dark`, `Bibata-Modern-Classic`, and your wallpapers in `~/Pictures/wallpapers/W39/`.
+- **Theme assets (not committed):** `adw-gtk3`, `Papirus-Dark`, `Bibata-Modern-Classic`, and your wallpapers in `~/Pictures/wallpapers/`.

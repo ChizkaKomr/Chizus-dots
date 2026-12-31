@@ -22,7 +22,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string wallsDir: home + "/Pictures/wallpapers/W39"
+    readonly property string wallsDir: home + "/Pictures/wallpapers"
     readonly property string currentLink: home + "/.config/hypr/current_wallpaper"
 
     property bool isOpen: false

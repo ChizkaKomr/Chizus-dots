@@ -336,7 +336,7 @@ fi
 echo ""
 info "Post-install checklist:"
 echo "  1. Open 'nwg-look' and click Apply to recreate GTK4 symlinks (assets, gtk-dark.css) and GTK2/XSettings."
-echo "  2. Put wallpapers in ~/Pictures/wallpapers/W39/ so Quickshell's Wallpaper Picker finds them (ALT+F9)."
+echo "  2. Put wallpapers in ~/Pictures/wallpapers/ so Quickshell's Wallpaper Picker finds them (ALT+F9)."
 echo "  3. If you use an NVIDIA GPU and want hotspot temps in Quickshell, install nvidia-gpu-sensors."
 echo "  4. Reload Hyprland or log out and back in."
 echo ""
