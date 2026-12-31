@@ -18,15 +18,6 @@ Run:
 ```
 This detects your available package manager (`pacman`, `dnf`, `apt`, `zypper`, plus `paru`/`yay` on Arch), checks which rice packages are available to install, prints download links for anything missing from your repos (or external tools/fonts like `nvidia-gpu-sensors`, `Papirus`, `adw-gtk3`, `Bibata`, and fonts), backs up existing configs in `~/.config/`, and copies the dotfiles into place.
 
-## Syncing Updates
-Run:
-```bash
-./sync.sh
-# or with a message:
-./sync.sh "tweak quickshell volume panel"
-```
-This copies the latest approved configs from `~/.config/` without modifying your live setup, keeps `quickshell/calendar_notes.json` empty, commits, and pushes to `origin main`.
-
 ## External / Optional Dependencies
 - **GPU hotspot temperature:** `quickshell/modules/GpuTempCenter.qml` calls `sudo -n /usr/local/bin/nvidia-gpu-sensors --query hot` from [philipl/nvidia-gpu-sensors](https://github.com/philipl/nvidia-gpu-sensors) (requires building/installing to `/usr/local/bin/nvidia-gpu-sensors` and a `NOPASSWD` sudoers entry).
 - **Theme assets (not committed):** `adw-gtk3`, `Papirus-Dark`, `Bibata-Modern-Classic`, and your wallpapers in `~/Pictures/wallpapers/`.

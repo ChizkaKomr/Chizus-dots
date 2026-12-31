@@ -25,4 +25,5 @@ build/
 # Personal / symlinked / generated
 gtk-3.0/bookmarks
 hypr/current_wallpaper
+sync.sh
 .DS_Store
